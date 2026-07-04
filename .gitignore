@@ -1,0 +1,25 @@
+# Dataset (no subir imágenes, sí el metadata)
+data/raw/*
+!data/raw/*metadata*.csv
+data/processed/
+
+# Imágenes subidas por médicos para diagnóstico (nunca al repo)
+data/uploads/
+
+# Modelos entrenados
+models/*.pkl
+
+# Artefactos generados por las demos
+outputs/*.json
+outputs/tiempos_paralelo.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Sistema
+.DS_Store
+Thumbs.db

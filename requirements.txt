@@ -1,0 +1,11 @@
+numpy
+pandas
+opencv-python
+scikit-image
+scikit-learn
+matplotlib
+rich
+fastapi
+uvicorn[standard]
+jinja2
+python-multipart

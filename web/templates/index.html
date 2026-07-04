@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DiagnoSkin — Demo de paralelismo en vivo</title>
+<style>
+  :root { color-scheme: dark; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0f1117;
+    color: #e6e6e6;
+    padding: 2rem;
+  }
+  h1 { font-size: 1.6rem; margin-bottom: 0.25rem; }
+  p.subtitulo { color: #9aa0a6; margin-top: 0; }
+  .botones { display: flex; gap: 1rem; margin: 1.5rem 0; flex-wrap: wrap; }
+  button {
+    background: #2e7d32;
+    color: white;
+    border: none;
+    padding: 0.75rem 1.25rem;
+    border-radius: 8px;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+  button:disabled { background: #444a55; cursor: not-allowed; }
+  button.secundario { background: #1565c0; }
+  .panel {
+    background: #171a21;
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .panel h2 { margin-top: 0; font-size: 1.1rem; }
+  .barra-proceso { margin-bottom: 0.9rem; }
+  .barra-proceso .etiqueta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: #b0b6bd;
+    margin-bottom: 0.25rem;
+  }
+  .barra-fondo {
+    background: #262b36;
+    border-radius: 6px;
+    overflow: hidden;
+    height: 14px;
+  }
+  .barra-relleno {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #43a047, #66bb6a);
+    transition: width 0.15s ease-out;
+  }
+  table { border-collapse: collapse; width: 100%; margin-top: 0.5rem; }
+  th, td { text-align: right; padding: 0.4rem 0.75rem; border-bottom: 1px solid #262b36; }
+  th:first-child, td:first-child { text-align: left; }
+  #resultado-contenido p { font-size: 1.05rem; }
+  #resultado-contenido strong { color: #66bb6a; }
+
+  .disclaimer {
+    background: #2a1f0f;
+    border: 1px solid #6d4c00;
+    color: #ffca6b;
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+    font-size: 0.9rem;
+    margin-bottom: 1.25rem;
+  }
+  .subida-controles { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; margin-bottom: 1rem; }
+  input[type="file"] {
+    color: #e6e6e6;
+    background: #0f1117;
+    border: 1px solid #333a45;
+    border-radius: 8px;
+    padding: 0.5rem;
+  }
+  .tarjetas-diagnostico { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
+  .tarjeta {
+    background: #0f1117;
+    border-radius: 10px;
+    padding: 1rem;
+    border-left: 6px solid #666;
+  }
+  .tarjeta.riesgo-benigno { border-left-color: #43a047; }
+  .tarjeta.riesgo-premaligno { border-left-color: #f9a825; }
+  .tarjeta.riesgo-maligno { border-left-color: #e53935; }
+  .tarjeta .archivo { font-size: 0.8rem; color: #9aa0a6; word-break: break-all; }
+  .tarjeta .clase { font-size: 1.1rem; font-weight: 600; margin: 0.25rem 0; }
+  .tarjeta .badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    margin-bottom: 0.4rem;
+    text-transform: uppercase;
+  }
+  .badge.riesgo-benigno { background: #1b3a1e; color: #81c784; }
+  .badge.riesgo-premaligno { background: #3a2f0f; color: #ffca6b; }
+  .badge.riesgo-maligno { background: #3a1414; color: #ef9a9a; }
+  .tarjeta .mensaje { font-size: 0.85rem; color: #c7ccd1; }
+  .tarjeta .confianza { font-size: 0.8rem; color: #9aa0a6; margin-top: 0.4rem; }
+</style>
+</head>
+<body>
+  <h1>DiagnoSkin</h1>
+  <p class="subtitulo">Clasificación paralela de lunares (HAM10000) con multiprocessing en Python</p>
+
+  <div class="botones">
+    <button id="btn-gil">Demo GIL: threading vs multiprocessing</button>
+    <button id="btn-paralelo" class="secundario">Demo inferencia paralela (1 / 2 / 4 procesos)</button>
+  </div>
+
+  <div id="panel-progreso" class="panel" style="display:none;">
+    <h2 id="titulo-progreso">Ejecutando...</h2>
+    <div id="barras"></div>
+  </div>
+
+  <div id="panel-resultado" class="panel" style="display:none;">
+    <h2>Resultado</h2>
+    <div id="resultado-contenido"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Diagnóstico de lesiones nuevas</h2>
+    <div class="disclaimer">
+      Herramienta de apoyo al tamizaje — no reemplaza el diagnóstico de un
+      dermatólogo. Ante cualquier resultado premaligno o maligno, derivar a
+      especialista.
+    </div>
+    <div class="subida-controles">
+      <input type="file" id="input-imagenes" multiple accept="image/jpeg,image/png" />
+      <button id="btn-diagnosticar">Diagnosticar</button>
+    </div>
+    <div id="tarjetas-diagnostico" class="tarjetas-diagnostico"></div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
