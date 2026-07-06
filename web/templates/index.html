@@ -1,141 +1,523 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="light">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DiagnoSkin — Demo de paralelismo en vivo</title>
-<style>
-  :root { color-scheme: dark; }
-  body {
-    margin: 0;
-    font-family: 'Segoe UI', system-ui, sans-serif;
-    background: #0f1117;
-    color: #e6e6e6;
-    padding: 2rem;
-  }
-  h1 { font-size: 1.6rem; margin-bottom: 0.25rem; }
-  p.subtitulo { color: #9aa0a6; margin-top: 0; }
-  .botones { display: flex; gap: 1rem; margin: 1.5rem 0; flex-wrap: wrap; }
-  button {
-    background: #2e7d32;
-    color: white;
-    border: none;
-    padding: 0.75rem 1.25rem;
-    border-radius: 8px;
-    font-size: 1rem;
-    cursor: pointer;
-  }
-  button:disabled { background: #444a55; cursor: not-allowed; }
-  button.secundario { background: #1565c0; }
-  .panel {
-    background: #171a21;
-    border-radius: 12px;
-    padding: 1.5rem;
-    margin-bottom: 1.5rem;
-  }
-  .panel h2 { margin-top: 0; font-size: 1.1rem; }
-  .barra-proceso { margin-bottom: 0.9rem; }
-  .barra-proceso .etiqueta {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.85rem;
-    color: #b0b6bd;
-    margin-bottom: 0.25rem;
-  }
-  .barra-fondo {
-    background: #262b36;
-    border-radius: 6px;
-    overflow: hidden;
-    height: 14px;
-  }
-  .barra-relleno {
-    height: 100%;
-    width: 0%;
-    background: linear-gradient(90deg, #43a047, #66bb6a);
-    transition: width 0.15s ease-out;
-  }
-  table { border-collapse: collapse; width: 100%; margin-top: 0.5rem; }
-  th, td { text-align: right; padding: 0.4rem 0.75rem; border-bottom: 1px solid #262b36; }
-  th:first-child, td:first-child { text-align: left; }
-  #resultado-contenido p { font-size: 1.05rem; }
-  #resultado-contenido strong { color: #66bb6a; }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DiagnoSkin — Apoyo al tamizaje de lesiones cutáneas</title>
 
-  .disclaimer {
-    background: #2a1f0f;
-    border: 1px solid #6d4c00;
-    color: #ffca6b;
-    border-radius: 8px;
-    padding: 0.9rem 1.1rem;
-    font-size: 0.9rem;
-    margin-bottom: 1.25rem;
-  }
-  .subida-controles { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; margin-bottom: 1rem; }
-  input[type="file"] {
-    color: #e6e6e6;
-    background: #0f1117;
-    border: 1px solid #333a45;
-    border-radius: 8px;
-    padding: 0.5rem;
-  }
-  .tarjetas-diagnostico { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
-  .tarjeta {
-    background: #0f1117;
-    border-radius: 10px;
-    padding: 1rem;
-    border-left: 6px solid #666;
-  }
-  .tarjeta.riesgo-benigno { border-left-color: #43a047; }
-  .tarjeta.riesgo-premaligno { border-left-color: #f9a825; }
-  .tarjeta.riesgo-maligno { border-left-color: #e53935; }
-  .tarjeta .archivo { font-size: 0.8rem; color: #9aa0a6; word-break: break-all; }
-  .tarjeta .clase { font-size: 1.1rem; font-weight: 600; margin: 0.25rem 0; }
-  .tarjeta .badge {
-    display: inline-block;
-    font-size: 0.75rem;
-    padding: 0.15rem 0.5rem;
-    border-radius: 999px;
-    margin-bottom: 0.4rem;
-    text-transform: uppercase;
-  }
-  .badge.riesgo-benigno { background: #1b3a1e; color: #81c784; }
-  .badge.riesgo-premaligno { background: #3a2f0f; color: #ffca6b; }
-  .badge.riesgo-maligno { background: #3a1414; color: #ef9a9a; }
-  .tarjeta .mensaje { font-size: 0.85rem; color: #c7ccd1; }
-  .tarjeta .confianza { font-size: 0.8rem; color: #9aa0a6; margin-top: 0.4rem; }
-</style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              50:  '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
-<body>
-  <h1>DiagnoSkin</h1>
-  <p class="subtitulo">Clasificación paralela de lunares (HAM10000) con multiprocessing en Python</p>
 
-  <div class="botones">
-    <button id="btn-gil">Demo GIL: threading vs multiprocessing</button>
-    <button id="btn-paralelo" class="secundario">Demo inferencia paralela (1 / 2 / 4 procesos)</button>
-  </div>
+<body class="h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200 font-sans overflow-hidden">
 
-  <div id="panel-progreso" class="panel" style="display:none;">
-    <h2 id="titulo-progreso">Ejecutando...</h2>
-    <div id="barras"></div>
-  </div>
-
-  <div id="panel-resultado" class="panel" style="display:none;">
-    <h2>Resultado</h2>
-    <div id="resultado-contenido"></div>
-  </div>
-
-  <div class="panel">
-    <h2>Diagnóstico de lesiones nuevas</h2>
-    <div class="disclaimer">
-      Herramienta de apoyo al tamizaje — no reemplaza el diagnóstico de un
-      dermatólogo. Ante cualquier resultado premaligno o maligno, derivar a
-      especialista.
+  <header class="h-14 fixed top-0 left-0 right-0 z-30 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center px-4 lg:px-6">
+    <button id="btn-toggle-sidebar" class="lg:hidden mr-3 p-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Menú">
+      <i data-lucide="menu" class="w-5 h-5"></i>
+    </button>
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-lg bg-brand-700 flex items-center justify-center text-white">
+        <i data-lucide="stethoscope" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <div class="text-sm font-semibold leading-tight">DiagnoSkin</div>
+        <div class="text-[10px] text-slate-500 leading-tight">Apoyo al tamizaje dermatológico</div>
+      </div>
     </div>
-    <div class="subida-controles">
-      <input type="file" id="input-imagenes" multiple accept="image/jpeg,image/png" />
-      <button id="btn-diagnosticar">Diagnosticar</button>
+    <div class="ml-auto flex items-center gap-3">
+      <div id="estado-servidor" class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+        <span id="estado-servidor-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+        <span id="estado-servidor-txt">Conectando…</span>
+      </div>
+      <button id="btn-toggle-tema" class="p-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Cambiar tema">
+        <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+        <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+      </button>
     </div>
-    <div id="tarjetas-diagnostico" class="tarjetas-diagnostico"></div>
+  </header>
+
+  <aside id="sidebar" class="fixed top-14 left-0 bottom-0 z-20 w-60 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 -translate-x-full lg:translate-x-0 transition-transform">
+    <nav class="p-3 space-y-1">
+      <a href="#diagnostico" data-nav class="nav-item" data-vista="diagnostico">
+        <i data-lucide="scan-search" class="w-4 h-4"></i><span>Diagnóstico</span>
+      </a>
+      <a href="#historial" data-nav class="nav-item" data-vista="historial">
+        <i data-lucide="folder-clock" class="w-4 h-4"></i><span>Historial</span>
+        <span id="badge-historial" class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hidden">0</span>
+      </a>
+      <a href="#comparar" data-nav class="nav-item" data-vista="comparar">
+        <i data-lucide="git-compare" class="w-4 h-4"></i><span>Comparar</span>
+      </a>
+
+      <div class="pt-3 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Demos técnicas</div>
+
+      <a href="#demo-gil" data-nav class="nav-item" data-vista="demo-gil">
+        <i data-lucide="cpu" class="w-4 h-4"></i><span>GIL vs multiprocessing</span>
+      </a>
+      <a href="#demo-paralelo" data-nav class="nav-item" data-vista="demo-paralelo">
+        <i data-lucide="layers" class="w-4 h-4"></i><span>Inferencia paralela</span>
+      </a>
+
+      <div class="pt-3 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Recursos</div>
+
+      <a href="#guia" data-nav class="nav-item" data-vista="guia">
+        <i data-lucide="book-open" class="w-4 h-4"></i><span>Guía clínica</span>
+      </a>
+      <a href="#config" data-nav class="nav-item" data-vista="config">
+        <i data-lucide="settings" class="w-4 h-4"></i><span>Configuración</span>
+      </a>
+    </nav>
+    <div class="absolute bottom-0 left-0 right-0 p-3 border-t border-slate-200 dark:border-slate-800">
+      <div class="text-[10px] text-slate-500 leading-relaxed">
+        Herramienta académica de tamizaje.<br />
+        No reemplaza consulta médica.
+      </div>
+    </div>
+  </aside>
+
+  <main class="pt-14 lg:pl-60 h-screen overflow-y-auto">
+    <div class="max-w-6xl mx-auto p-4 lg:p-8">
+
+      <section id="vista-diagnostico" data-vista-content>
+        <div class="mb-6">
+          <h1 class="text-2xl font-semibold text-slate-900 dark:text-slate-100">Diagnóstico</h1>
+          <p class="text-sm text-slate-500 mt-1">Sube una imagen dermatoscópica o captura con la cámara. La clasificación es orientativa y debe validarse con un especialista.</p>
+        </div>
+
+        <div class="alerta-clinica mb-6">
+          <i data-lucide="alert-triangle" class="w-4 h-4 flex-shrink-0 mt-0.5"></i>
+          <div>
+            <div class="font-medium">Aviso médico</div>
+            <div class="text-xs mt-0.5 opacity-90">Herramienta de apoyo al tamizaje académico. Ante cualquier resultado premaligno o maligno, derivar a dermatología. En caso de duda clínica, consultar siempre a un profesional.</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+          <div class="lg:col-span-2 space-y-4">
+            <div class="card">
+              <div class="card-header">
+                <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                <h2>Subir imagen</h2>
+              </div>
+              <div class="card-body">
+                <label id="dropzone" class="dropzone">
+                  <input type="file" id="input-imagenes" multiple accept="image/jpeg,image/png" class="hidden" />
+                  <i data-lucide="image-plus" class="w-8 h-8 text-slate-400 mb-2"></i>
+                  <div class="text-sm font-medium text-slate-700 dark:text-slate-300">Haz clic o arrastra una imagen</div>
+                  <div class="text-xs text-slate-500 mt-1">JPG o PNG · hasta 8 MB</div>
+                </label>
+                <div id="lista-archivos" class="mt-3 space-y-1 text-xs text-slate-600 dark:text-slate-400"></div>
+                <button id="btn-diagnosticar" class="btn btn-primary w-full mt-3">
+                  <i data-lucide="microscope" class="w-4 h-4"></i>
+                  Diagnosticar
+                </button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <i data-lucide="camera" class="w-4 h-4"></i>
+                <h2>Captura con cámara</h2>
+              </div>
+              <div class="card-body">
+                <button id="btn-abrir-camara" class="btn btn-secondary w-full">
+                  <i data-lucide="video" class="w-4 h-4"></i>
+                  Abrir cámara
+                </button>
+                <select id="selector-camara" class="input mt-3 hidden text-xs"></select>
+                <div id="camara-wrap" class="mt-3 hidden">
+                  <div class="camara-viewport">
+                    <video id="camara-video" autoplay playsinline muted></video>
+                    <div class="camara-guia"></div>
+                    <div id="camara-flash" class="camara-flash"></div>
+                  </div>
+                  <div id="camara-hint" class="text-xs text-slate-500 mt-2 text-center">Encuadra la lesión dentro del recuadro y captura.</div>
+                  <div class="flex gap-2 mt-3">
+                    <button id="btn-capturar" class="btn btn-primary flex-1">
+                      <i data-lucide="aperture" class="w-4 h-4"></i>
+                      Capturar
+                    </button>
+                    <button id="btn-cerrar-camara" class="btn btn-ghost">
+                      <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+                <canvas id="camara-canvas" class="hidden"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-3">
+            <div id="resultado-vacio" class="card h-full flex items-center justify-center min-h-[300px]">
+              <div class="text-center p-8">
+                <i data-lucide="scan-search" class="w-12 h-12 text-slate-300 dark:text-slate-700 mx-auto mb-3"></i>
+                <div class="text-sm text-slate-500">Los resultados aparecerán aquí</div>
+                <div class="text-xs text-slate-400 mt-1">Elige una imagen o abre la cámara para comenzar</div>
+              </div>
+            </div>
+            <div id="resultado-cargando" class="card hidden">
+              <div class="card-body text-center py-10">
+                <div class="inline-block w-8 h-8 border-2 border-brand-700 border-t-transparent rounded-full animate-spin"></div>
+                <div class="text-sm text-slate-500 mt-3">Analizando imagen…</div>
+              </div>
+            </div>
+            <div id="resultado-panel" class="hidden space-y-4"></div>
+
+            <div id="panel-progreso-diag" class="card hidden mt-4">
+              <div class="card-header">
+                <i data-lucide="activity" class="w-4 h-4"></i>
+                <h2 id="titulo-progreso-diag">Procesando…</h2>
+              </div>
+              <div class="card-body">
+                <div id="barras-diag"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="vista-historial" data-vista-content class="hidden">
+        <div class="flex items-start justify-between mb-6 gap-4 flex-wrap">
+          <div>
+            <h1 class="text-2xl font-semibold text-slate-900 dark:text-slate-100">Historial</h1>
+            <p class="text-sm text-slate-500 mt-1">Registro local de tus diagnósticos guardados. Los datos permanecen únicamente en este navegador.</p>
+          </div>
+          <div class="flex gap-2">
+            <button id="btn-exportar-pdf" class="btn btn-ghost">
+              <i data-lucide="file-down" class="w-4 h-4"></i> Exportar PDF
+            </button>
+            <button id="btn-exportar-csv" class="btn btn-ghost">
+              <i data-lucide="table" class="w-4 h-4"></i> CSV
+            </button>
+            <button id="btn-limpiar-historial" class="btn btn-danger">
+              <i data-lucide="trash-2" class="w-4 h-4"></i> Limpiar
+            </button>
+          </div>
+        </div>
+
+        <div class="card mb-6">
+          <div class="card-body">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="label">Riesgo</label>
+                <select id="filtro-riesgo" class="input">
+                  <option value="">Todos</option>
+                  <option value="benigno">Benigno</option>
+                  <option value="premaligno">Premaligno</option>
+                  <option value="maligno">Maligno</option>
+                </select>
+              </div>
+              <div>
+                <label class="label">Zona corporal</label>
+                <select id="filtro-zona" class="input">
+                  <option value="">Todas</option>
+                </select>
+              </div>
+              <div>
+                <label class="label">Buscar</label>
+                <input id="filtro-busqueda" type="text" class="input" placeholder="Notas, clase…" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="historial-vacio" class="card">
+          <div class="card-body text-center py-16">
+            <i data-lucide="folder-open" class="w-12 h-12 text-slate-300 dark:text-slate-700 mx-auto mb-3"></i>
+            <div class="text-sm text-slate-500">Aún no hay diagnósticos guardados</div>
+            <div class="text-xs text-slate-400 mt-1">Los diagnósticos que guardes aparecerán aquí</div>
+          </div>
+        </div>
+
+        <div id="historial-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 hidden"></div>
+      </section>
+
+      <section id="vista-comparar" data-vista-content class="hidden">
+        <div class="mb-6">
+          <h1 class="text-2xl font-semibold text-slate-900 dark:text-slate-100">Comparar lesiones</h1>
+          <p class="text-sm text-slate-500 mt-1">Sube dos imágenes de la misma lesión en fechas distintas para ver la evolución. Útil para seguimiento.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="card">
+            <div class="card-header">
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Foto A · antes</span>
+            </div>
+            <div class="card-body">
+              <label class="dropzone-mini">
+                <input type="file" id="comparar-a" accept="image/jpeg,image/png" class="hidden" />
+                <i data-lucide="image-plus" class="w-6 h-6 text-slate-400"></i>
+                <span class="text-xs mt-1 text-slate-500">Elegir imagen</span>
+              </label>
+              <div id="comparar-a-preview" class="mt-3"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Foto B · ahora</span>
+            </div>
+            <div class="card-body">
+              <label class="dropzone-mini">
+                <input type="file" id="comparar-b" accept="image/jpeg,image/png" class="hidden" />
+                <i data-lucide="image-plus" class="w-6 h-6 text-slate-400"></i>
+                <span class="text-xs mt-1 text-slate-500">Elegir imagen</span>
+              </label>
+              <div id="comparar-b-preview" class="mt-3"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 flex justify-center">
+          <button id="btn-comparar" class="btn btn-primary">
+            <i data-lucide="git-compare-arrows" class="w-4 h-4"></i>
+            Analizar ambas
+          </button>
+        </div>
+
+        <div id="comparar-resultado" class="mt-6"></div>
+      </section>
+
+      <section id="vista-demo-gil" data-vista-content class="hidden">
+        <div class="mb-6">
+          <h1 class="text-2xl font-semibold text-slate-900 dark:text-slate-100">GIL: threading vs multiprocessing</h1>
+          <p class="text-sm text-slate-500 mt-1">Demuestra cómo Python NO paraleliza tareas CPU-bound con threads (Global Interpreter Lock), pero sí con procesos.</p>
+        </div>
+
+        <div class="card mb-4">
+          <div class="card-body">
+            <button id="btn-gil" class="btn btn-primary">
+              <i data-lucide="play" class="w-4 h-4"></i>
+              Iniciar demo GIL
+            </button>
+          </div>
+        </div>
+
+        <div id="panel-progreso-gil" class="card hidden mb-4">
+          <div class="card-header">
+            <i data-lucide="activity" class="w-4 h-4"></i>
+            <h2 id="titulo-progreso-gil">Ejecutando…</h2>
+          </div>
+          <div class="card-body">
+            <div id="barras-gil"></div>
+          </div>
+        </div>
+
+        <div id="panel-resultado-gil" class="card hidden">
+          <div class="card-header">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <h2>Resultado</h2>
+          </div>
+          <div class="card-body">
+            <div id="resultado-gil"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="vista-demo-paralelo" data-vista-content class="hidden">
+        <div class="mb-6">
+          <h1 class="text-2xl font-semibold text-slate-900 dark:text-slate-100">Inferencia paralela</h1>
+          <p class="text-sm text-slate-500 mt-1">Compara el tiempo de clasificación con 1, 2 y 4 procesos. Speedup real sobre el conjunto de prueba.</p>
+        </div>
+
+        <div class="card mb-4">
+          <div class="card-body">
+            <button id="btn-paralelo" class="btn btn-primary">
+              <i data-lucide="play" class="w-4 h-4"></i>
+              Iniciar demo paralela
+            </button>
+          </div>
+        </div>
+
+        <div id="panel-progreso-par" class="card hidden mb-4">
+          <div class="card-header">
+            <i data-lucide="activity" class="w-4 h-4"></i>
+            <h2 id="titulo-progreso-par">Ejecutando…</h2>
+          </div>
+          <div class="card-body">
+            <div id="barras-par"></div>
+          </div>
+        </div>
+
+        <div id="panel-resultado-par" class="card hidden">
+          <div class="card-header">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <h2>Resultado</h2>
+          </div>
+          <div class="card-body">
+            <div id="resultado-par"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="vista-guia" data-vista-content class="hidden">
+        <div class="mb-6">
+          <h1 class="text-2xl font-semibold text-slate-900 dark:text-slate-100">Guía clínica</h1>
+          <p class="text-sm text-slate-500 mt-1">Referencia rápida sobre las clases del modelo, señales de alarma y cuándo derivar.</p>
+        </div>
+
+        <div class="card mb-6">
+          <div class="card-header">
+            <i data-lucide="alert-octagon" class="w-4 h-4"></i>
+            <h2>Regla ABCDE del melanoma</h2>
+          </div>
+          <div class="card-body">
+            <div class="grid grid-cols-1 sm:grid-cols-5 gap-3 text-sm">
+              <div class="abcde-item"><div class="letra">A</div><div class="titulo">Asimetría</div><div class="desc">Una mitad no coincide con la otra</div></div>
+              <div class="abcde-item"><div class="letra">B</div><div class="titulo">Bordes</div><div class="desc">Irregulares, dentados o borrosos</div></div>
+              <div class="abcde-item"><div class="letra">C</div><div class="titulo">Color</div><div class="desc">Varios colores o desigual</div></div>
+              <div class="abcde-item"><div class="letra">D</div><div class="titulo">Diámetro</div><div class="desc">Mayor a 6 mm</div></div>
+              <div class="abcde-item"><div class="letra">E</div><div class="titulo">Evolución</div><div class="desc">Cambios en tamaño, forma o color</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mb-6">
+          <div class="card-header">
+            <i data-lucide="list" class="w-4 h-4"></i>
+            <h2>Clases que reconoce el modelo (dataset HAM10000)</h2>
+          </div>
+          <div class="card-body" id="guia-clases"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <i data-lucide="help-circle" class="w-4 h-4"></i>
+            <h2>Preguntas frecuentes</h2>
+          </div>
+          <div class="card-body" id="guia-faq"></div>
+        </div>
+      </section>
+
+      <section id="vista-config" data-vista-content class="hidden">
+        <div class="mb-6">
+          <h1 class="text-2xl font-semibold text-slate-900 dark:text-slate-100">Configuración</h1>
+          <p class="text-sm text-slate-500 mt-1">Preferencias del navegador y del proyecto.</p>
+        </div>
+
+        <div class="card mb-4">
+          <div class="card-body space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-sm font-medium">Tema oscuro</div>
+                <div class="text-xs text-slate-500">Alterna entre modo claro y oscuro</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="config-tema" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-sm font-medium">Recorte automático de cámara</div>
+                <div class="text-xs text-slate-500">Recorta al cuadrado central antes de enviar (recomendado)</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="config-recorte" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-sm font-medium">Guardar automáticamente en historial</div>
+                <div class="text-xs text-slate-500">Sin pedir confirmación</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="config-autoguardar" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mb-4">
+          <div class="card-header">
+            <i data-lucide="info" class="w-4 h-4"></i>
+            <h2>Sobre este proyecto</h2>
+          </div>
+          <div class="card-body text-sm space-y-2">
+            <p>DiagnoSkin es un proyecto académico de clasificación de lesiones cutáneas basado en el dataset HAM10000 y modelos Random Forest sobre features HOG.</p>
+            <p class="text-slate-500 text-xs">Backend: FastAPI · Frontend: HTML/CSS/JS puro · Modelo: scikit-learn · Paralelismo: multiprocessing.</p>
+          </div>
+        </div>
+
+        <div class="card border-rose-200 dark:border-rose-900">
+          <div class="card-body">
+            <div class="text-sm font-medium text-rose-700 dark:text-rose-400 mb-1">Zona de riesgo</div>
+            <div class="text-xs text-slate-500 mb-3">Estas acciones no se pueden deshacer.</div>
+            <button id="btn-reset-todo" class="btn btn-danger">
+              <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+              Borrar historial y preferencias
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <div id="modal-detalle" class="modal hidden">
+    <div class="modal-backdrop" data-cerrar-modal></div>
+    <div class="modal-content">
+      <button class="modal-close" data-cerrar-modal>
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <div id="modal-body"></div>
+    </div>
   </div>
+
+  <div id="modal-guardar" class="modal hidden">
+    <div class="modal-backdrop" data-cerrar-modal></div>
+    <div class="modal-content max-w-md">
+      <button class="modal-close" data-cerrar-modal>
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <h3 class="text-lg font-semibold mb-4">Guardar en historial</h3>
+      <div class="space-y-3">
+        <div>
+          <label class="label">Zona anatómica</label>
+          <select id="guardar-zona" class="input"></select>
+        </div>
+        <div>
+          <label class="label">Notas (opcional)</label>
+          <textarea id="guardar-notas" class="input" rows="3" placeholder="Ej: lunar preexistente, cambió tamaño hace 3 meses…"></textarea>
+        </div>
+        <button id="btn-confirmar-guardar" class="btn btn-primary w-full">
+          <i data-lucide="save" class="w-4 h-4"></i>
+          Guardar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
 
   <script src="/static/app.js"></script>
 </body>
