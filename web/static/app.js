@@ -225,7 +225,6 @@ function reiniciarPanelProgreso(ctx, titulo) {
   if (ctx.panelResultado) ctx.panelResultado.classList.add('hidden');
   ctx.titulo.textContent = titulo;
   ctx.contenedor.innerHTML = '';
-  if (ctx.resultado) ctx.resultado.innerHTML = '';
   barras = {};
 }
 function crearBarra(ctx, id, etiqueta, total) {
@@ -254,6 +253,8 @@ function deshabilitarBotones(desh) {
 async function iniciarDemo(endpoint, modo) {
   modoActual = modo;
   deshabilitarBotones(true);
+  const ctx = ctxProgreso();
+  if (ctx.resultado) ctx.resultado.innerHTML = '';
   await fetch(endpoint, { method: 'POST' });
 }
 $('btn-gil').addEventListener('click', () => iniciarDemo('/iniciar/gil', 'gil'));
