@@ -61,14 +61,14 @@ diagnoskin/
 ├── outputs/                 # speedup.png, matriz_confusion.png
 ├── src/                     # lógica reutilizada por CLI y por la web
 │   ├── dataset.py           # carga metadata + resuelve rutas de imagen
-│   ├── features.py          # extracción HOG
+│   ├── features.py          # extracción de características: HOG + histogramas de color (HSV, LAB) + estadísticas RGB
 │   ├── train.py             # entrenamiento secuencial (RF/SVM/KNN, n_jobs=1)
 │   ├── metrics.py           # sensibilidad/especificidad/exactitud + matriz de confusión
 │   ├── gil_demo.py          # threading vs multiprocessing (demo del GIL)
 │   ├── parallel_infer.py    # inferencia paralela con multiprocessing (el aporte central)
-│   └── diagnose.py          # capa clínica: traduce predicciones a diagnóstico legible
+│   └── diagnose.py          # capa clínica: diagnóstico legible, top-3 predicciones y sistema de advertencia
 ├── scripts/
-│   ├── 01_preprocesar.py    # split train/test + HOG de entrenamiento
+│   ├── 01_preprocesar.py    # split train/test + extracción de características de entrenamiento
 │   ├── 02_entrenar.py       # entrena y guarda el modelo
 │   ├── 03_demo_gil.py       # demo en vivo (terminal): threading vs multiprocessing
 │   ├── 04_demo_paralelo.py  # demo en vivo (terminal): inferencia con 1/2/4 procesos + speedup
@@ -76,8 +76,10 @@ diagnoskin/
 │   └── 06_diagnosticar.py   # diagnóstico de lesiones nuevas (CLI)
 ├── web/                     # misma demo, con interfaz web (FastAPI + SSE)
 │   ├── server.py
-│   ├── templates/index.html
-│   └── static/app.js
+│   ├── templates/index.html # SPA: diagnóstico, historial, comparar, demos técnicas, guía clínica
+│   └── static/
+│       ├── app.js
+│       └── styles.css
 ├── requirements.txt
 └── .gitignore
 ```
@@ -120,7 +122,7 @@ cd diagnoskin
 uvicorn server:app --reload --app-dir web
 ```
 
-Abrir `http://localhost:8000` y usar los botones "Demo GIL" y "Demo inferencia paralela". Las barras de progreso se actualizan en vivo vía `EventSource`, sin recargar la página.
+Abrir `http://localhost:8000` y navegar a las secciones "GIL vs multiprocessing" e "Inferencia paralela" en el menú lateral, cada una con su botón para iniciar la demo. Las barras de progreso se actualizan en vivo vía `EventSource`, sin recargar la página.
 
 ## Diagnóstico de lesiones nuevas
 
@@ -138,7 +140,15 @@ python scripts/06_diagnosticar.py ruta/a/lesion.jpg
 python scripts/06_diagnosticar.py lesion1.jpg lesion2.jpg lesion3.jpg
 ```
 
-Web: en `http://localhost:8000`, sección "Diagnóstico de lesiones nuevas" → seleccionar 1 o varias imágenes → botón "Diagnosticar". Cada resultado se muestra en una tarjeta con la clase (en español), el nivel de riesgo (benigno/premaligno/maligno, con color) y un mensaje clínico corto; `mel` y `bcc` se resaltan como críticos.
+Web: en `http://localhost:8000`, sección "Diagnóstico" → seleccionar 1 o varias imágenes (o capturar directamente con la cámara del dispositivo) → botón "Diagnosticar". Cada resultado se muestra en una tarjeta con la clase (en español), el nivel de riesgo (benigno/premaligno/maligno, con color) y un mensaje clínico corto; `mel` y `bcc` se resaltan como críticos.
+
+Cada diagnóstico incluye además:
+
+- **Top-3 predicciones**: las 3 clases más probables con su nivel de confianza, no solo la ganadora.
+- **Sistema de advertencia**: si una clase maligna o premaligna aparece en el top-3 con probabilidad significativa (≥15%) aunque no gane la predicción principal, se dispara una alerta explícita recomendando consulta dermatológica — una red de seguridad frente a falsos negativos silenciosos.
+- **Historial local** (guardado en el navegador, no en el servidor): permite registrar zona del cuerpo y notas por diagnóstico, filtrar, y exportar a CSV o PDF.
+- **Comparar**: permite subir dos imágenes y ver lado a lado si el diagnóstico y nivel de riesgo cambian entre ambas.
+- **Guía clínica**: referencia rápida de las 7 clases y preguntas frecuentes sobre el uso de la herramienta.
 
 ## Métricas de evaluación esperadas
 
@@ -150,9 +160,9 @@ Web: en `http://localhost:8000`, sección "Diagnóstico de lesiones nuevas" → 
 
 | Procesos | Tiempo | Speedup |
 |---|---|---|
-| 1 | 6.64s | 1.00x |
-| 2 | 3.58s | 1.85x |
-| 4 | 1.81s | **3.66x** |
+| 1 | 7.36s | 1.00x |
+| 2 | 3.87s | 1.90x |
+| 4 | 2.01s | **3.67x** |
 
 Consistente con el 2.5x–3.5x esperado por el paper de referencia — el paralelismo (el objetivo académico central) queda validado con datos reales, no solo teóricamente.
 
@@ -160,23 +170,24 @@ Consistente con el 2.5x–3.5x esperado por el paper de referencia — el parale
 
 ## Limitaciones conocidas
 
-El modelo RF (con `class_weight='balanced'`) tiene **exactitud global de 65.65%** sobre las 2,003 imágenes de test, pero la sensibilidad por clase es muy desigual por el fuerte desbalance del dataset (`nv` es 67% de las 10,015 imágenes; `df` y `vasc` son <1.5% cada una):
+El modelo RF (con `class_weight='balanced'` y el vector combinado HOG + color) tiene **exactitud global de 70.24%** sobre las 2,003 imágenes de test, pero la sensibilidad por clase sigue siendo desigual por el fuerte desbalance del dataset (`nv` es 67% de las 10,015 imágenes; `df` y `vasc` son <1.5% cada una):
 
 | Clase | Sensibilidad |
 |---|---|
-| nv | 0.89 |
-| bkl | 0.48 |
-| mel | 0.07 |
-| bcc | 0.04 |
-| akiec | 0.02 |
+| nv | 0.88 |
+| bkl | 0.43 |
+| mel | 0.42 |
+| bcc | 0.37 |
+| akiec | 0.11 |
 | df / vasc | ~0.00 |
 
-En la práctica esto significa **falsos negativos reales en melanoma**: al probar el diagnóstico con dos imágenes de melanoma confirmado por biopsia (`ISIC_0029316.jpg`, `ISIC_0032269.jpg`), el modelo acertó una (78.6% confianza) y clasificó la otra como benigna. Esto no es un error del pipeline — es la limitación esperable de HOG + Random Forest clásico sobre un dataset tan desbalanceado (los sistemas clínicos reales usan CNNs con aumentación de datos por esta misma razón). Por eso el disclaimer de la sección de diagnóstico es explícito y no decorativo: esta herramienta es de apoyo al tamizaje, no un reemplazo del criterio médico.
+En la práctica esto significa que **siguen existiendo falsos negativos en melanoma**: al probar el diagnóstico con dos imágenes de melanoma confirmado por biopsia, el modelo acertó una (`ISIC_0029316.jpg`, 83.8% confianza) y clasificó la otra (`ISIC_0032269.jpg`) como benigna con 25.9% de confianza. El sistema de advertencia sí atrapa este segundo caso: el top-3 incluye dos clases malignas con probabilidad significativa (`Carcinoma basocelular` 18.6%, `Melanoma` 18.4%), disparando una alerta que recomienda consulta dermatológica pese al resultado benigno de la predicción principal. Esto no elimina el error de clasificación subyacente, pero lo convierte en una alerta explícita en vez de un falso negativo silencioso. Por eso el disclaimer de la sección de diagnóstico es explícito y no decorativo: esta herramienta es de apoyo al tamizaje, no un reemplazo del criterio médico.
 
 ## Notas técnicas
 
 - `n_jobs=1` en todos los modelos de scikit-learn: obligatorio para que scikit-learn no compita internamente con `multiprocessing` y todo el paralelismo quede controlado por el proyecto.
 - `class_weight='balanced'` en RF y SVM (KNN no lo soporta): sin esto, el modelo aprende a predecir casi siempre `nv` (la clase mayoritaria) y nunca detecta las clases raras.
+- El vector de características combina HOG en escala de grises (1,764 valores) con 41 características cromáticas — histogramas HSV y LAB más estadísticas RGB (media, desviación, asimetría) — dado que el color desigual es el criterio "C" de la regla clínica ABCDE para melanoma. Vector final: 1,805 características por imagen.
 - Los procesos se lanzan con `multiprocessing.Process` (no `Pool`) porque el diseño divide las imágenes en N lotes fijos, uno por proceso/núcleo — más fiel al esquema del paper de referencia.
 - CLI y web comparten exactamente el mismo código (`src/gil_demo.py`, `src/parallel_infer.py`, `src/diagnose.py`); la única diferencia es cómo se consume el progreso (barras `rich` vs. eventos SSE).
 - threading sobre `extract_hog` real llegó a mostrar 3.73x de "mejora" (falso positivo, por la liberación del GIL en OpenCV/scikit-image) — de ahí la decisión de usar Python puro en `src/gil_demo.py` (ver arriba, "Por qué multiprocessing").
